@@ -6,7 +6,8 @@
 <section lang="ar" dir="rtl"><h2>النسخة ١٫٣٫٠ وما بعدها (اللعب أونلاين)</h2>
 <p>هذا القسم ينطبق على النسخة ١٫٣٫٠ وما بعدها (النسخة الأونلاين). النسخ الأقدم (١٫٢٫١ وما قبلها) بدون إنترنت ولا تجمع ولا ترسل أي بيانات.</p>
 <p>اللعب ضد الكمبيوتر أو لاعبين على نفس الجهاز لا يرسل شيئاً.</p>
-<p>اللعب الأونلاين اختياري. عند فتح لوحة الأونلاين وقبول الشروط يتصل التطبيق بخادم اللعبة على Cloudflare.</p>
+<p>اللعب الأونلاين اختياري. عند فتح لوحة الأونلاين يتصل التطبيق بخادم اللعبة على Cloudflare وينشئ رقم لاعب واسماً. الأصدقاء والدردشة والدعوات والبلاغات تحتاج قبول الشروط.</p>
+<p>الخادم يرى عنوان IP مؤقتاً في الذاكرة فقط لتحديد معدل إنشاء الأرقام، ولا يحفظه. وCloudflare تتعامل مع الاتصال وفق شروطها وقد تحتفظ بسجلاتها.</p>
 <p>الخادم يحفظ: رقم لاعب عشوائي من ٧ أرقام، الاسم الذي تختاره، رمز سري مشفّر يثبت أن الجهاز يملك الرقم، قائمة الأصدقاء والطلبات والحظر، رسائل الدردشة، حالة الألعاب، والبلاغات.</p>
 <p>الدردشة نص عادي بين الأصدقاء المؤكدين، وغير مشفرة من طرف لطرف، ويستطيع مشغّل الخادم قراءتها. تُحذف الرسائل بعد ٣٠ يوماً.</p>
 <p>زر إبلاغ يرسل السبب وآخر ٢٠ رسالة من المحادثة للمشغّل، وتُحفظ ٩٠ يوماً، ويحظر اللاعب عندك. المراجعة يقوم بها المشغّل وليست فورية وقد تتأخر أياماً.</p>
@@ -25,7 +26,7 @@
 <h3>Offline play</h3>
 <p>Playing against the computer or with two players on one device sends no data and works without internet.</p>
 <h3>Online play (optional)</h3>
-<p>If you open the Online panel and accept the terms, the app connects to our game server, hosted on Cloudflare (Workers and Durable Object storage).</p>
+<p>If you open the Online panel, the app connects to our game server (Cloudflare) and creates a player ID and name. Friends, chat, invites and reports need you to accept the terms.</p>
 <h3>What the server stores</h3>
 <p>A random 7-digit player ID; the display name you choose; a hashed secret that proves your device owns the ID; your friend list, friend requests and block list; chat messages; game state; and reports you make or that are made about you.</p>
 <h3>Chat</h3>
