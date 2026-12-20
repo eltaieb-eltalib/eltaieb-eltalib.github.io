@@ -1453,139 +1453,53 @@
             });
         });
 
-        // JSONBin.io Settings
-        const BIN_ID = '6871c8b96063391d31abd20f';
-        const API_KEY = '$2a$10$utDWMvXOSPFPF7xyKR28xeHrERvHujDoNPfl.gI4VWrMPk9j2pjmq';
-        const API_URL = `https://api.jsonbin.io/v3/b/${BIN_ID}`;
-
-        // DOM Elements for Reviews
+        // Both websites use one server-side reviews service. No API key is loaded here.
+        const reviewsEndpoint = "https://eltaieb-site-reviews.eltaieb-eltalib.workers.dev/reviews";
         const reviewForm = document.getElementById('reviewForm');
         const reviewsContainer = document.getElementById('reviewsContainer');
-
-        // Load Reviews on Page Load
-        document.addEventListener('DOMContentLoaded', () => {
-            loadReviews();
-            initSwiper();
-        });
-
-        // Submit New Review
-        reviewForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            
-            const submitButton = reviewForm.querySelector('button[type="submit"]');
-            const inputs = reviewForm.querySelectorAll('input, select, textarea');
-            
-            // Disable form inputs and show loading
-            inputs.forEach(input => input.disabled = true);
-            submitButton.disabled = true;
-            submitButton.classList.add('btn-loading');
-            submitButton.innerHTML = 'جاري الإرسال...';
-            
-            const name = document.getElementById('reviewName').value;
-            const rating = parseInt(document.getElementById('reviewRating').value);
-            const text = document.getElementById('reviewText').value;
-            
-            try {
-                // Fetch current data
-                const response = await fetch(API_URL, {
-                    headers: {
-                        'X-Master-Key': API_KEY
-                    }
-                });
-                const data = await response.json();
-                let reviews = data.record?.reviews || [];
-                
-                // Add new review
-                reviews.unshift({
-                    id: Date.now(),
-                    name,
-                    rating,
-                    text,
-                    date: new Date().toLocaleDateString('ar-SA')
-                });
-                
-                // Update data on server
-                await fetch(API_URL, {
-                    method: 'PUT',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-Master-Key': API_KEY
-                    },
-                    body: JSON.stringify({ reviews })
-                });
-                
-                // Reload reviews
-                await loadReviews();
-                
-                // Show success message and reset form
-                alert('شكراً لك! تم إرسال رأيك بنجاح.');
-                
-                // Reset form and re-enable inputs
-                reviewForm.reset();
-                inputs.forEach(input => input.disabled = false);
-                submitButton.disabled = false;
-                submitButton.classList.remove('btn-loading');
-                submitButton.innerHTML = 'إرسال الرأي <i class="fas fa-paper-plane"></i>';
-            } catch (error) {
-                console.error('Error:', error);
-                alert('حدث خطأ أثناء إرسال رأيك. يرجى المحاولة مرة أخرى.');
-                
-                // Re-enable inputs even on error
-                inputs.forEach(input => input.disabled = false);
-                submitButton.disabled = false;
-                submitButton.classList.remove('btn-loading');
-                submitButton.innerHTML = 'إرسال الرأي <i class="fas fa-paper-plane"></i>';
-            }
-        });
-
-        // Display Reviews in Testimonials
-        async function loadReviews() {
-            try {
-                const response = await fetch(API_URL, {
-                    headers: {
-                        'X-Master-Key': API_KEY
-                    }
-                });
-                const data = await response.json();
-                const reviews = data.record?.reviews || [];
-                
-                let html = '';
-                reviews.forEach(review => {
-                    const stars = '<i class="fas fa-star"></i>'.repeat(review.rating) + 
-                                 (review.rating < 5 ? '<i class="far fa-star"></i>'.repeat(5 - review.rating) : '');
-                    html += `
-                        <div class="swiper-slide">
-                            <div class="review-card">
-                                <div class="review-stars">${stars}</div>
-                                <p class="review-text">"${review.text}"</p>
-                                <div class="review-author">
-                                    <i class="fas fa-user"></i>
-                                    <div class="author-info">
-                                        <h4>${review.name}</h4>
-                                        <small>${review.date}</small>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                });
-                
-                reviewsContainer.innerHTML = html || '<div class="swiper-slide"><div class="review-card"><p class="text-center">لا توجد آراء متاحة حالياً</p></div></div>';
-                
-                // Reinitialize Swiper after updating content
-                if (swiper) {
-                    swiper.destroy(true, true);
-                }
-                initSwiper();
-            } catch (error) {
-                console.error('Error loading reviews:', error);
-                reviewsContainer.innerHTML = '<div class="swiper-slide"><div class="review-card"><p class="text-center">حدث خطأ أثناء تحميل آراء العملاء</p></div></div>';
-                if (swiper) {
-                    swiper.destroy(true, true);
-                }
-                initSwiper();
-            }
+        const nameInput = document.getElementById('reviewName');
+        const noteInput = document.getElementById('reviewText');
+        nameInput.maxLength=80; noteInput.maxLength=1000; noteInput.minLength=5;
+        const status = document.createElement('p'); status.setAttribute('role','status');
+        const trap = document.createElement('input'); trap.type='text'; trap.name='contact_url';
+        trap.hidden=true; trap.tabIndex=-1; trap.autocomplete='off'; trap.setAttribute('aria-hidden','true');
+        reviewForm.append(trap,status);
+        const make=(tag,cls,txt)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(txt)node.textContent=txt;return node};
+        let requestId; let busy=false; let rowsSeen=null;
+        reviewForm.addEventListener('input',()=>{requestId=null});
+        async function loadReviews(){
+          if(busy)return; busy=true;
+          try{
+            const r=await fetch(reviewsEndpoint,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(10000)});
+            if(!r.ok)throw new Error(); const {reviews}=await r.json(); if(!Array.isArray(reviews))throw new Error();
+            const stamp=JSON.stringify(reviews); if(stamp===rowsSeen)return; rowsSeen=stamp;
+            const slides=reviews.filter(item=>item&&typeof item.name==='string'&&typeof item.text==='string').map(item=>{
+              const slide=make('div','swiper-slide'); const card=make('div','review-card');
+              const stars=make('div','review-stars'); const r=Number.isInteger(item.rating)?Math.max(0,Math.min(5,item.rating)):0;
+              stars.setAttribute('aria-label',`${r} من ٥ نجوم`); stars.append(make('span',null,'★'.repeat(r)+'☆'.repeat(5-r)));
+              const quote=make('p','review-text',item.text);quote.dir='auto';
+              const author=make('div','review-author'); const info=make('div','author-info');
+              info.append(make('h4',null,item.name),make('small',null,typeof item.date==='string'?item.date:''));author.append(info);card.append(stars,quote,author);
+              if(typeof item.reply==='string' && item.reply.trim()){card.append(make('strong',null,'رد المكتب'),make('p',null,item.reply));}
+              slide.append(card);return slide;
+            });
+            if(!slides.length){const slide=make('div','swiper-slide');const card=make('div','review-card');card.append(make('p','text-center','لا توجد آراء متاحة حالياً'));slide.append(card);slides.push(slide);}
+            if(typeof swiper!=='undefined'&&swiper)swiper.destroy(true,true);
+            reviewsContainer.replaceChildren(...slides);initSwiper();
+          } catch { if(rowsSeen===null){const slide=make('div','swiper-slide');const card=make('div','review-card');card.append(make('p','text-center','تعذّر تحميل آراء العملاء.'));slide.append(card);reviewsContainer.replaceChildren(slide);} }
+          finally {busy=false;}
         }
+        document.addEventListener('DOMContentLoaded',()=>{loadReviews();setInterval(()=>{if(!document.hidden)loadReviews()},120000)});
+        reviewForm.addEventListener('submit',async event=>{
+          event.preventDefault(); const submit=reviewForm.querySelector('button[type="submit"]');if(submit.disabled)return;
+          requestId??=crypto.randomUUID();submit.disabled=true;status.textContent='جاري الإرسال…';
+          try{
+            const r=await fetch(reviewsEndpoint,{method:'POST',credentials:'omit',headers:{'content-type':'application/json'},body:JSON.stringify({id:requestId,name:nameInput.value,rating:Number(document.getElementById('reviewRating').value),text:noteInput.value,contact_url:trap.value}),signal:AbortSignal.timeout(16500)});
+            if(r.status===429){status.textContent='تم بلوغ حد الإرسال مؤقتاً. جرّب لاحقاً.';return;}
+            if(!r.ok || (await r.json()).ok!==true)throw new Error();
+            reviewForm.reset();requestId=null;status.textContent='شكراً ليك! تم نشر تقييمك.';await loadReviews();
+          }catch{status.textContent='ما قدرنا نتأكد من الإرسال. جرّب مرة تانية.'}finally{submit.disabled=false}
+        });
 
         // Contact Form Submission
         const contactForm = document.getElementById('contactForm');
